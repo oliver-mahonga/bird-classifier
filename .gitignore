@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+*.pyc
+*.dat
+*.keras
+*.onnx
+/bird-classifier/
+/training_dataset/
+.vercel/

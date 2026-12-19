@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bird or not</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f4efe6;
+    --ink: #1f2a26;
+    --muted: #6b726c;
+    --green: #2f6f5e;
+    --rust: #c8643b;
+    --line: #d9d1c1;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    background: var(--paper); color: var(--ink);
+    font: 16px/1.55 Inter, system-ui, sans-serif;
+    display: flex; justify-content: center; padding: 56px 20px;
+  }
+  main { width: 100%; max-width: 520px; }
+  .eyebrow { text-transform: uppercase; letter-spacing: .14em; font-size: 12px; color: var(--muted); }
+  h1 { font: 700 44px/1.05 Fraunces, Georgia, serif; margin: 10px 0 12px; }
+  .lede { color: var(--muted); margin: 0 0 32px; }
+
+  #drop {
+    border: 2px dashed var(--line); border-radius: 6px; padding: 36px 20px;
+    text-align: center; cursor: pointer; transition: border-color .15s, background .15s;
+  }
+  #drop:hover, #drop.over { border-color: var(--green); background: #efe9dc; }
+  #drop strong { font-weight: 500; color: var(--green); }
+  #drop small { display: block; color: var(--muted); margin-top: 4px; }
+  input[type=file] { display: none; }
+
+  #result { display: none; margin-top: 28px; border-top: 1px solid var(--line); padding-top: 24px; }
+  #result.show { display: grid; grid-template-columns: 128px 1fr; gap: 22px; align-items: center; }
+  #preview { width: 128px; height: 128px; object-fit: cover; image-rendering: pixelated; border: 1px solid var(--line); background: #fff; }
+  #verdict { font: 700 30px/1.1 Fraunces, Georgia, serif; margin: 0 0 12px; }
+  #verdict.bird { color: var(--green); }
+  #verdict.no { color: var(--rust); }
+  .bar { height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+  .bar span { display: block; height: 100%; width: 0; background: var(--green); transition: width .5s ease; }
+  .pct { font-size: 14px; color: var(--muted); margin-top: 8px; }
+  #err { color: var(--rust); margin-top: 16px; min-height: 1.4em; }
+
+  footer { margin-top: 56px; font-size: 13px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 16px; }
+  @media (max-width: 440px) { #result.show { grid-template-columns: 1fr; } h1 { font-size: 36px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="eyebrow">Neural Networks &middot; Transfer learning</div>
+  <h1>Is it a bird?</h1>
+  <p class="lede">Drop in a small picture and a frozen Xception network plus a tiny trained classifier will give you its best guess.</p>
+
+  <label id="drop">
+    <strong>Choose an image</strong> or drag one here
+    <small>PNG or JPG. It gets squashed to 73&times;73, so tiny pictures work best.</small>
+    <input id="file" type="file" accept="image/*">
+  </label>
+  <div id="err"></div>
+
+  <section id="result">
+    <img id="preview" alt="">
+    <div>
+      <p id="verdict"></p>
+      <div class="bar"><span id="fill"></span></div>
+      <div class="pct" id="pct"></div>
+    </div>
+  </section>
+
+  <footer>Xception (ImageNet, frozen) &rarr; Flatten &rarr; Dense 128 &rarr; Dropout 0.5 &rarr; Sigmoid</footer>
+</main>
+
+<script>
+const drop = document.getElementById('drop');
+const file = document.getElementById('file');
+const err = document.getElementById('err');
+const result = document.getElementById('result');
+
+async function classify(f) {
+  err.textContent = '';
+  const body = new FormData();
+  body.append('image', f);
+  document.getElementById('preview').src = URL.createObjectURL(f);
+  try {
+    const res = await fetch('/predict', { method: 'POST', body });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+    const pct = (data.p_bird * 100).toFixed(1);
+    const v = document.getElementById('verdict');
+    v.textContent = data.is_bird ? 'Looks like a bird' : 'Not a bird';
+    v.className = data.is_bird ? 'bird' : 'no';
+    document.getElementById('fill').style.width = pct + '%';
+    document.getElementById('fill').style.background = data.is_bird ? 'var(--green)' : 'var(--rust)';
+    document.getElementById('pct').textContent = pct + '% chance it is a bird';
+    result.classList.add('show');
+  } catch (e) {
+    result.classList.remove('show');
+    err.textContent = e.message;
+  }
+}
+
+file.addEventListener('change', () => file.files[0] && classify(file.files[0]));
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => e.dataTransfer.files[0] && classify(e.dataTransfer.files[0]));
+</script>
+</body>
+</html>

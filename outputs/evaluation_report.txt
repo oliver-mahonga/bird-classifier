@@ -1,0 +1,15 @@
+True positives : 88
+True negatives : 83
+False positives: 17  (not-birds called birds)
+False negatives: 12  (birds missed)
+
+Accuracy: 85.5%
+
+              precision    recall  f1-score   support
+
+    not bird      0.874     0.830     0.851       100
+        bird      0.838     0.880     0.859       100
+
+    accuracy                          0.855       200
+   macro avg      0.856     0.855     0.855       200
+weighted avg      0.856     0.855     0.855       200
